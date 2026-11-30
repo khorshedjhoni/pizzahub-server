@@ -4,6 +4,7 @@ import { getDb } from "../../config/db.js";
 import { verifyToken, authorizeRole } from "../../middleware/auth.js";
 import ApiError from "../../utils/ApiError.js";
 import sendResponse from "../../utils/apiResponse.js";
+import { sendOrderStatusEmail } from "../../utils/sendOrderEmail.js";
 
 const router = Router();
 
@@ -197,6 +198,12 @@ router.patch(
           $push: { timeline: { status, at: now } },
         }
       );
+
+      try {
+        await sendOrderStatusEmail(order, status);
+      } catch (emailErr) {
+        console.error("Failed to send order status email:", emailErr?.message);
+      }
 
       sendResponse(res, { message: `Order ${status}` });
     } catch (err) {
